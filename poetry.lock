@@ -528,13 +528,13 @@ files = [
 
 [[package]]
 name = "pyotp"
-version = "2.10.0"
+version = "2.12.3"
 description = "Python One Time Password Library"
 optional = false
-python-versions = ">=3.8"
+python-versions = ">=3.10"
 files = [
-    {file = "pyotp-2.10.0-py3-none-any.whl", hash = "sha256:1df2f6a1bcc3bb0716172a5215ddc2f8c7c7fd26a13df9927d52e1746934836c"},
-    {file = "pyotp-2.10.0.tar.gz", hash = "sha256:d01e9703443616b03c57c700b5cbffd56a1f929c1b0f8f03131bc78c1fca9d3f"},
+    {file = "pyotp-2.12.3-py3-none-any.whl", hash = "sha256:54ee3cade7d64d0dbc3a141a296b9a106c99066487a92e4af4151fc3999d4912"},
+    {file = "pyotp-2.12.3.tar.gz", hash = "sha256:95d8c9b14185fea053f5ef3efa6d3269645ffe4e25a4575fcb9f684f43a4c236"},
 ]
 
 [package.extras]
