@@ -651,13 +651,13 @@ jeepney = ">=0.6"
 
 [[package]]
 name = "simplepycons"
-version = "1!16.24.0"
+version = "1!16.41.0"
 description = "Python Wrapper for the simpleicons (https://simpleicons.org) library"
 optional = false
 python-versions = ">=3.10"
 files = [
-    {file = "simplepycons-1!16.24.0-py3-none-any.whl", hash = "sha256:d39915b250c19b9a765f7c82c0af07ae495da1d98394b01407a9895c32522a8c"},
-    {file = "simplepycons-1!16.24.0.tar.gz", hash = "sha256:5de0bfb5e1d54cadee84b75ba93e3b22df4aad164377a178874a9d13560ed227"},
+    {file = "simplepycons-1!16.41.0-py3-none-any.whl", hash = "sha256:f7914108ffff9595bb21b9d63a5fb724a118911b9db0f2f64d3c347e83c7431a"},
+    {file = "simplepycons-1!16.41.0.tar.gz", hash = "sha256:e31328f41bbfda2f80c8b8a90243c25654c052ae051561b4ace46d63a008a497"},
 ]
 
 [[package]]
