@@ -75,14 +75,19 @@ if __name__ == "__main__":
 
         overwrite_export = str_to_bool(os.getenv("OVERWRITE_EXPORT", "True"))
 
-        ente_auth = EnteAuth()
+        try:
+            ente_auth = EnteAuth()
+        except OSError as e:
+            logger.exception("Failed to run the Ente CLI")
+            output_alfred_message("Failed to run the Ente CLI", str(e))
+            sys.exit(1)
 
         try:
             try:
                 ente_auth.export_ente_auth_accounts(ente_export_path, overwrite_export)
                 logger.info("Exported ente auth TOTP data to file.")
             except Exception as e:
-                logger.exception(f"Failed to export ente auth TOTP data: {e}", e)
+                logger.exception("Failed to export ente auth TOTP data")
                 output_alfred_message("Failed to export TOTP data", str(e))
                 sys.exit(1)
 
