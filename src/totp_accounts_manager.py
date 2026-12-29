@@ -1,10 +1,7 @@
 import logging
 import os
 from datetime import datetime, timedelta
-from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
-
-
 
 from src.models import (
     AlfredOutput,
@@ -23,89 +20,112 @@ from src.utils import (
 logger = logging.getLogger(__name__)
 
 
-def parse_ente_export(file_path: Path) -> TotpAccounts:
-    """Parses an Ente export file of otpauth URIs and returns a TotpAccounts object."""
+def normalize_totp_secret(secret: str) -> str:
+    """Strip whitespace and hyphens from Base32 TOTP secrets."""
+    return "".join(secret.split()).replace("-", "")
+
+
+def parse_ente_export(export_text: str) -> TotpAccounts:
+    """Parses plaintext Ente export output of otpauth URIs and returns a TotpAccounts object."""
     accounts = TotpAccounts()
     import json
 
-    with open(file_path, "r") as ente_export_file:
-        for line in ente_export_file:
-            line = line.strip()
-            if line:
-                line = line.replace("=sha1", "=SHA1")
+    for line in export_text.splitlines():
+        line = line.strip()
+        if line:
+            line = line.replace("=sha1", "=SHA1")
 
-                # Manually parse the otpauth URI without pyotp
-                # https://github.com/pyauth/pyotp/issues/171
-                parsed_uri = urlparse(line)
-                if parsed_uri.scheme == "otpauth":
-                    path_items = unquote(parsed_uri.path).strip("/").split(":", 1)
-                    if len(path_items) == 2:
-                        service_name, username = path_items[0], path_items[1]
-                    else:
-                        service_name, username = path_items[0].strip(":"), ""
+            # Manually parse the otpauth URI without pyotp
+            # https://github.com/pyauth/pyotp/issues/171
+            parsed_uri = urlparse(line)
+            if parsed_uri.scheme == "otpauth":
+                path_items = unquote(parsed_uri.path).strip("/").split(":", 1)
+                if len(path_items) == 2:
+                    service_name, username = (
+                        path_items[0].strip(),
+                        path_items[1].strip(),
+                    )
+                else:
+                    service_name, username = path_items[0].strip(":").strip(), ""
 
-                    query_params = parse_qs(parsed_uri.query)
-                    secret = query_params.get("secret", [None])[0]
-                    period = query_params.get("period", [None])[0]
-                    code_display_str = query_params.get("codeDisplay", [None])[0]
+                query_params = parse_qs(parsed_uri.query)
+                issuer = query_params.get("issuer", [""])[0].strip()
+                if issuer:
+                    if len(path_items) == 1:
+                        label = path_items[0].strip(":").strip()
+                        username = (
+                            "" if label.casefold() == issuer.casefold() else label
+                        )
+                    service_name = issuer
 
-                    if not secret:
-                        raise KeyError(f"Unable to parse 'secret' parameter in: {line}")
+                raw_secret = query_params.get("secret", [None])[0]
+                secret = normalize_totp_secret(raw_secret) if raw_secret else ""
+                period = query_params.get("period", [None])[0]
+                code_display_str = query_params.get("codeDisplay", [None])[0]
 
-                    pinned = False
-                    last_used_at = 0
-                    tap_count = 0
-                    if code_display_str:
-                        try:
-                            code_display = json.loads(code_display_str)
-                            if code_display.get("trashed"):
-                                logger.info(f"Skipping trashed account: {service_name}")
-                                continue
-                            pinned = code_display.get("pinned", False)
-                            last_used_at = code_display.get("lastUsedAt", 0)
-                            tap_count = code_display.get("tapCount", 0)
-                        except Exception as e:
-                            logger.warning(f"Failed to parse codeDisplay: {e}")
+                if not secret:
+                    raise KeyError(
+                        f"Unable to parse 'secret' parameter for '{service_name}'."
+                    )
 
-                    if not period or period == "null":
+                pinned = False
+                last_used_at = 0
+                tap_count = 0
+                if code_display_str:
+                    try:
+                        code_display = json.loads(code_display_str)
+                        if code_display.get("trashed"):
+                            logger.info(f"Skipping trashed account: {service_name}")
+                            continue
+                        pinned = code_display.get("pinned", False)
+                        last_used_at = code_display.get("lastUsedAt", 0)
+                        tap_count = code_display.get("tapCount", 0)
+                    except Exception as e:
+                        logger.warning(f"Failed to parse codeDisplay: {e}")
+
+                if not period or period == "null":
+                    logger.warning(
+                        f"Unable to parse 'period' parameter for '{service_name} - {username}'. Will use default of 30 seconds."
+                    )
+                    accounts.append(
+                        TotpAccount(
+                            service_name=service_name,
+                            username=username,
+                            secret=secret,
+                            pinned=pinned,
+                            last_used_at=last_used_at,
+                            tap_count=tap_count,
+                        )
+                    )
+                else:
+                    try:
+                        period = int(period)
+                        if period <= 0:
+                            raise ValueError("period must be positive")
+                    except ValueError:
                         logger.warning(
-                            f"Unable to parse 'period' parameter for '{service_name} - {username}'. Will use default of 30 seconds."
+                            f"Value of 'period' parameter ('{period}') for '{service_name} - {username}' could not be cast to a positive int. Will use default of 30 seconds."
                         )
-                        accounts.append(
-                            TotpAccount(
-                                service_name=service_name,
-                                username=username,
-                                secret=secret,
-                                pinned=pinned,
-                                last_used_at=last_used_at,
-                                tap_count=tap_count,
-                            )
-                        )
-                    else:
-                        try:
-                            period = int(period)
-                        except ValueError:
-                            logger.warning(
-                                f"Value of 'period' parameter ('{period}') for '{service_name} - {username}' could not be cast to int. Will use default of 30 seconds."
-                            )
-                            period = 30
+                        period = 30
 
-                        accounts.append(
-                            TotpAccount(
-                                service_name=service_name,
-                                username=username,
-                                secret=secret,
-                                period=period,
-                                pinned=pinned,
-                                last_used_at=last_used_at,
-                                tap_count=tap_count,
-                            )
+                    accounts.append(
+                        TotpAccount(
+                            service_name=service_name,
+                            username=username,
+                            secret=secret,
+                            period=period,
+                            pinned=pinned,
+                            last_used_at=last_used_at,
+                            tap_count=tap_count,
                         )
+                    )
 
     return accounts
 
 
-def format_totp_result(accounts: TotpAccounts, uid_seed: str | None = None) -> AlfredOutput:
+def format_totp_result(
+    accounts: TotpAccounts, uid_seed: str | None = None
+) -> AlfredOutput:
     """Transforms a TotpAccounts object into an AlfredOutput object."""
     import pyotp
 
@@ -123,13 +143,6 @@ def format_totp_result(accounts: TotpAccounts, uid_seed: str | None = None) -> A
 
     try:
         for account in accounts:
-            # Generate TOTP
-            totp = pyotp.TOTP(account.secret)
-            current_totp = totp.now()
-            next_totp = totp.at(datetime.now() + timedelta(seconds=account.period))
-
-            time_remaining = calculate_time_remaining(account.period)
-
             sanitized_service_name = sanitize_service_name(account.service_name)
 
             # Conditionally add username to title and subtitle
@@ -142,11 +155,40 @@ def format_totp_result(accounts: TotpAccounts, uid_seed: str | None = None) -> A
             if account.pinned:
                 title += " 📌"
 
+            uid_base = (uid_seed or "") + account.service_name + account.username
+
+            try:
+                period = account.period if account.period and account.period > 0 else 30
+                secret = normalize_totp_secret(account.secret)
+                totp = pyotp.TOTP(secret, interval=period)
+                current_totp = totp.now()
+                next_totp = totp.at(datetime.now() + timedelta(seconds=period))
+                time_remaining = calculate_time_remaining(period)
+            except Exception as e:
+                logger.warning(
+                    "Unable to generate TOTP code for '%s': %s",
+                    account.service_name,
+                    e,
+                )
+                subtitle = "Unable to generate TOTP code (invalid secret)"
+                if account.username and username_in_subtitle:
+                    subtitle += f" - {account.username}"
+                result.items.append(
+                    AlfredOutputItem(
+                        title=title,
+                        subtitle=subtitle,
+                        match=account.service_name,
+                        icon=AlfredOutputItemIcon.from_service(sanitized_service_name),
+                        uid=create_uuid_from_string(uid_base),
+                        valid=False,
+                    )
+                )
+                continue
+
             subtitle = f"Current TOTP: {current_totp} | Next TOTP: {next_totp}, {time_remaining} seconds left"
             if account.username and username_in_subtitle:
                 subtitle += f" - {account.username}"
 
-            uid_base = (uid_seed or "") + account.service_name + account.username
             result.items.append(
                 AlfredOutputItem(
                     title=title,

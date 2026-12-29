@@ -1,7 +1,5 @@
 import logging
 import os
-from pathlib import Path
-
 
 from src.constants import CACHE_ENV_VAR, KEYCHAIN_ACCOUNT, KEYCHAIN_SERVICE
 from src.models import ImportResult, TotpAccounts
@@ -22,6 +20,7 @@ def get_totp_accounts() -> TotpAccounts:
     # If not cached, load from the keychain
     logger.info("Loading TOTP accounts from keychain.")
     import keyring
+
     accounts_json = keyring.get_password(
         service_name=KEYCHAIN_SERVICE, username=KEYCHAIN_ACCOUNT
     )
@@ -33,15 +32,15 @@ def get_totp_accounts() -> TotpAccounts:
 
     return accounts
 
-def ente_export_to_keychain(file: Path) -> ImportResult:
-    """Import TOTP accounts from an Ente export file and store them in the keychain."""
-    try:
-        logger.debug(f"import_file: {file}")
 
-        accounts = parse_ente_export(file)
+def ente_export_to_keychain(export_text: str) -> ImportResult:
+    """Import TOTP accounts from plaintext Ente export output and store them in the keychain."""
+    try:
+        accounts = parse_ente_export(export_text)
         accounts_json = accounts.to_json()
 
         import keyring
+
         keyring.set_password(
             service_name=KEYCHAIN_SERVICE,
             username=KEYCHAIN_ACCOUNT,
@@ -53,10 +52,6 @@ def ente_export_to_keychain(file: Path) -> ImportResult:
         logger.info(f"Keychain database created with {secrets_imported_count} entries.")
 
         return ImportResult(secrets_imported_count, accounts)
-
-    except FileNotFoundError as e:
-        output_alfred_message("Import Failed", f"File not found: {file}")
-        raise e
 
     except Exception as e:
         output_alfred_message(
