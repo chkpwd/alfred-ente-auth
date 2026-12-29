@@ -23,14 +23,14 @@ brew install ente-cli
 Once installed, verify the installation:
 
 ```bash
-ente version
+ente --version # v0.3 and earlier: ente version
 ```
 
 ### Github Release (Optional)
 
 To use the **Ente Auth** workflow, you'll need the **Ente CLI**. Follow the steps below to install it:
 
-1. Visit the [Ente CLI releases page](https://github.com/ente-io/ente/releases?q=tag%3Acli-v0).
+1. Visit the [Ente CLI releases page](https://github.com/ente/ente/releases?q=ente-cli-v0).
 2. Download the latest version for **macOS**.
 3. Move the binary to `/usr/local/bin` and make it executable with the following commands:
 
@@ -42,10 +42,17 @@ To use the **Ente Auth** workflow, you'll need the **Ente CLI**. Follow the step
 Once installed, verify that it's working by running the following command in your terminal:
 
 ```bash
-ente version
+ente --version # v0.3 and earlier: ente version
 ```
 
 ### 2. Configure Ente CLI
+
+For Ente CLI v0.4 and later:
+
+- Run `ente account login --app auth` to log in. Logins from earlier versions aren't carried over, so run this again after upgrading from v0.3.
+- If you have several accounts, the workflow imports the selected one. Use `ente account switch NAME` to change it.
+
+For Ente CLI v0.3 and earlier:
 
 - Run `ente account add` to authenticate yourself with Ente CLI.
 - You'll first be prompted for the app type. Enter `auth`.
@@ -58,11 +65,12 @@ Download and open the workflow file from the [latest release](https://github.com
 
 > [!NOTE]
 > To ensure the workflow can import your accounts from Ente Auth, you'll need to define the "Ente Export Directory" when you add this workflow to Alfred.
-> This path should be the same one you configured when adding your Ente account.
-> To show the Ente CLI's configured export path, run `ente account list` and refer to the `ExportDir` value.
+> With Ente CLI v0.4 and later, this can be any directory. The export is deleted once it's imported.
+> With v0.3 and earlier, this path must be the same one you configured when adding your Ente account.
+> To show it, run `ente account list` and refer to the `ExportDir` value.
 
 ```bash
-# Example of configured export path from `ente account list`
+# Example of configured export path from `ente account list` (v0.3 and earlier)
 ❯ ente account list
 Configured accounts: 1
 ====================================
@@ -72,7 +80,7 @@ App:       auth
 ExportDir: /foo/bar/ente
 ```
 
-Note: In the workflow preferences, **Ente Export Directory** refers to the `exportDir` value shown above.
+Note: For v0.3 and earlier, **Ente Export Directory** in the workflow preferences refers to the `exportDir` value shown above.
 
 ---
 
@@ -99,6 +107,13 @@ To set up your local environment, run the following command to install or update
 
 ```bash
 poetry install --only=main
+```
+
+### Run Tests
+Tests use synthetic data and don't need network access, Alfred, or your Keychain:
+
+```bash
+poetry run python -m unittest
 ```
 
 ### Build the Alfred Workflow File

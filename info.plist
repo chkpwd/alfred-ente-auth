@@ -404,6 +404,8 @@ python3 main.py search "$1"</string>
 				<integer>2</integer>
 				<key>escaping</key>
 				<integer>102</integer>
+				<key>keyword</key>
+				<string>ente import</string>
 				<key>queuedelaycustom</key>
 				<integer>10</integer>
 				<key>queuedelayimmediatelyinitially</key>
@@ -504,7 +506,7 @@ python3 main.py record_usage</string>
 
 To use the **Ente Auth** workflow, you'll need the **Ente CLI**. Follow the steps below to install it:
 
-1. Visit the [Ente CLI releases page](https://github.com/ente-io/ente/releases?q=tag%3Acli-v0).
+1. Visit the [Ente CLI releases page](https://github.com/ente/ente/releases?q=ente-cli-v0).
 2. Download the latest version for **macOS**.
 3. Move the binary to `/usr/local/bin` and make it executable with the following commands:
 
@@ -516,10 +518,17 @@ sudo chmod +x /usr/local/bin/ente
 Once installed, verify that it's working by running the following command in your terminal:
 
 ```bash
-ente version
+ente --version # v0.3 and earlier: ente version
 ```
 
 ### 2. Configure Ente CLI
+
+For Ente CLI v0.4 and later:
+
+- Run `ente account login --app auth` to log in. Logins from earlier versions aren't carried over, so run this again after upgrading from v0.3.
+- If you have several accounts, the workflow imports the selected one. Use `ente account switch NAME` to change it.
+
+For Ente CLI v0.3 and earlier:
 
 - Run `ente account add` to authenticate yourself with Ente CLI.
 - You'll first be prompted for the app type. Enter `auth`.

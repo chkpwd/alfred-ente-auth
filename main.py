@@ -7,7 +7,7 @@ from src.constants import (
     CACHE_ENV_VAR,
     ICONS_FOLDER,
 )
-from src.models import AlfredOutput
+from src.models import AlfredOutput, AlfredOutputItemIcon
 from src.store_keychain import get_totp_accounts
 from src.totp_accounts_manager import format_totp_result
 from src.utils import (
@@ -62,7 +62,7 @@ if __name__ == "__main__":
 
     elif sys.argv[1] == "import":
         from src.ente_auth import EnteAuth
-        from src.icon_downloader import download_icon
+        from src.icon_downloader import ICON_DOWNLOAD_ERRORS, download_account_icon
         from src.store_keychain import ente_export_to_keychain
         from src.utils import sanitize_service_name
 
@@ -75,14 +75,19 @@ if __name__ == "__main__":
 
         overwrite_export = str_to_bool(os.getenv("OVERWRITE_EXPORT", "True"))
 
-        ente_auth = EnteAuth()
+        try:
+            ente_auth = EnteAuth()
+        except OSError as e:
+            logger.exception("Failed to run the Ente CLI")
+            output_alfred_message("Failed to run the Ente CLI", str(e))
+            sys.exit(1)
 
         try:
             try:
                 ente_auth.export_ente_auth_accounts(ente_export_path, overwrite_export)
                 logger.info("Exported ente auth TOTP data to file.")
             except Exception as e:
-                logger.exception(f"Failed to export ente auth TOTP data: {e}", e)
+                logger.exception("Failed to export ente auth TOTP data")
                 output_alfred_message("Failed to export TOTP data", str(e))
                 sys.exit(1)
 
@@ -101,13 +106,27 @@ if __name__ == "__main__":
 
                 for k in result.accounts:
                     try:
-                        download_icon(sanitize_service_name(k.service_name), ICONS_FOLDER)
+                        download_account_icon(k, ICONS_FOLDER)
                     except Exception as e:
                         logger.warning(f"Failed to download icon: {e}")
 
+                icons_ready = sum(
+                    AlfredOutputItemIcon.from_service(
+                        sanitize_service_name(k.service_name), k.selected_icon_name
+                    ).path
+                    != AlfredOutputItemIcon.path
+                    for k in result.accounts
+                )
+                summary = (
+                    f"Imported {result.count} TOTP accounts. "
+                    f"Icons ready for {icons_ready}/{result.count}."
+                )
+                if ICON_DOWNLOAD_ERRORS:
+                    summary += " " + " ".join(ICON_DOWNLOAD_ERRORS)
+
                 output_alfred_message(
                     "Imported TOTP data",
-                    f"Successfully imported {result.count} TOTP accounts and downloaded icons.",
+                    summary,
                     variables={CACHE_ENV_VAR: result.accounts.to_json()},
                 )
             except Exception as e:
