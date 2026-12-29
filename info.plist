@@ -143,6 +143,19 @@
 				<false/>
 			</dict>
 		</array>
+		<key>E6427711-FED1-47CC-AA39-D59E50B504C7</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>3101A957-02C3-4D0C-8B13-1C3721459261</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
 		<key>ECD812F2-4D1E-41CA-B344-81B25B4A6357</key>
 		<array>
 			<dict>
@@ -440,6 +453,27 @@ python3 main.py import</string>
 		<dict>
 			<key>config</key>
 			<dict>
+				<key>argumenttype</key>
+				<integer>2</integer>
+				<key>keyword</key>
+				<string>ente import</string>
+				<key>subtext</key>
+				<string></string>
+				<key>text</key>
+				<string>Import Ente Secrets</string>
+				<key>withspace</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.keyword</string>
+			<key>uid</key>
+			<string>E6427711-FED1-47CC-AA39-D59E50B504C7</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
 				<key>autopaste</key>
 				<true/>
 				<key>clipboardtext</key>
@@ -500,31 +534,28 @@ python3 main.py record_usage</string>
 
 ## 🚀 Setup
 
-### 1. Download and Install the Ente CLI
+### 1. Install Ente CLI (v0.4+)
 
-To use the **Ente Auth** workflow, you'll need the **Ente CLI**. Follow the steps below to install it:
-
-1. Visit the [Ente CLI releases page](https://github.com/ente-io/ente/releases?q=tag%3Acli-v0).
-2. Download the latest version for **macOS**.
-3. Move the binary to `/usr/local/bin` and make it executable with the following commands:
+Install via Homebrew (recommended):
 
 ```bash
-sudo mv /path/to/ente /usr/local/bin/ente
-sudo chmod +x /usr/local/bin/ente
+brew install ente-cli
 ```
 
-Once installed, verify that it's working by running the following command in your terminal:
+Or download the latest macOS archive from the [Ente CLI releases page](https://github.com/ente/ente/releases?q=tag%3Aente-cli-v0), extract `ente`, and move it into `/usr/local/bin/ente` (or `~/.local/opt/ente-cli/bin/ente`).
+
+Verify the installation:
 
 ```bash
-ente version
+ente --version
 ```
 
 ### 2. Configure Ente CLI
 
-- Run `ente account add` to authenticate yourself with Ente CLI.
-- You'll first be prompted for the app type. Enter `auth`.
-- Next, you'll be asked for an export directory. You can choose any path you wish, but it must exist before you press return, else Ente CLI will not accept it.
-- Finally, you'll be prompted to provide your Ente login credentials.</string>
+- Run `ente account login --app auth` to authenticate with Ente Auth.
+- Follow the prompts for your Ente email, password, and any required verification code.
+- If you have multiple Ente accounts, inspect them with `ente account list` and choose a default with `ente account switch &lt;NAME&gt;`, or set **Ente Account Name** in the workflow configuration.
+- Upgrading from an older Ente CLI (&lt; v0.4)? Log in again with `ente account login --app auth` (old logins and `config.yaml` are not imported).</string>
 	<key>uidata</key>
 	<dict>
 		<key>046A5FD1-F7FF-430A-A92C-62D5AC3C5328</key>
@@ -590,6 +621,13 @@ ente version
 			<key>ypos</key>
 			<real>265.0</real>
 		</dict>
+		<key>E6427711-FED1-47CC-AA39-D59E50B504C7</key>
+		<dict>
+			<key>xpos</key>
+			<real>95.0</real>
+			<key>ypos</key>
+			<real>450.0</real>
+		</dict>
 		<key>ECD812F2-4D1E-41CA-B344-81B25B4A6357</key>
 		<dict>
 			<key>xpos</key>
@@ -632,16 +670,16 @@ ente version
 			<key>config</key>
 			<dict>
 				<key>default</key>
-				<string>/usr/local/bin/ente</string>
+				<string></string>
 				<key>placeholder</key>
-				<string>/usr/local/bin/ente</string>
+				<string>/opt/homebrew/bin/ente</string>
 				<key>required</key>
-				<true/>
+				<false/>
 				<key>trim</key>
 				<true/>
 			</dict>
 			<key>description</key>
-			<string></string>
+			<string>Optional path to the `ente` CLI binary (v0.4+). Leave blank to auto-detect from PATH and standard install locations.</string>
 			<key>label</key>
 			<string>Ente CLI Binary Path</string>
 			<key>type</key>
@@ -654,21 +692,21 @@ ente version
 			<dict>
 				<key>default</key>
 				<string></string>
-				<key>filtermode</key>
-				<integer>1</integer>
 				<key>placeholder</key>
-				<string>Export Directory Path</string>
+				<string>Leave blank to use selected account</string>
 				<key>required</key>
+				<false/>
+				<key>trim</key>
 				<true/>
 			</dict>
 			<key>description</key>
-			<string>Set this to the export path you configured when you set up Ente CLI. If you can't remember, run `ente account list` and refer to the `ExportDir` value.</string>
+			<string>Optional local account name from `ente account list`. Leave blank to use the selected account.</string>
 			<key>label</key>
-			<string>Ente Export Directory</string>
+			<string>Ente Account Name</string>
 			<key>type</key>
-			<string>filepicker</string>
+			<string>textfield</string>
 			<key>variable</key>
-			<string>ENTE_EXPORT_DIR</string>
+			<string>ENTE_ACCOUNT</string>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -719,13 +757,13 @@ ente version
 				<string></string>
 			</dict>
 			<key>description</key>
-			<string>Overwrite any existing Ente export files when you you import TOTP accounts into this workflow.</string>
+			<string>Fetch favicon icons via Ente's icon service (icons.ente.com) for public domain issuers without a bundled icon. Internal/local domains, IP addresses, and emails are never sent.</string>
 			<key>label</key>
-			<string>Overwrite current export</string>
+			<string>Fetch website icons for domain issuers</string>
 			<key>type</key>
 			<string>checkbox</string>
 			<key>variable</key>
-			<string>OVERWRITE_EXPORT</string>
+			<string>FETCH_WEBSITE_ICONS</string>
 		</dict>
 	</array>
 	<key>version</key>

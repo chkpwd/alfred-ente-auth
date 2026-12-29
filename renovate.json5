@@ -10,10 +10,6 @@
       matchDepTypes: "dev",
       matchUpdateTypes: ["minor", "patch"],
       automerge: true
-    },
-    {
-      "matchPackageNames": ["carstencodes/simplepycons"],
-      "versioning": "pep440"
     }
   ]
 }
