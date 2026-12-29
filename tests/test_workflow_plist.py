@@ -19,6 +19,8 @@ class WorkflowPlistTests(unittest.TestCase):
         self.assertFalse(configs["ENTE_AUTH_BINARY_PATH"]["config"]["required"])
         self.assertIn("ENTE_ACCOUNT", configs)
         self.assertFalse(configs["ENTE_ACCOUNT"]["config"]["required"])
+        self.assertIn("FETCH_WEBSITE_ICONS", configs)
+        self.assertTrue(configs["FETCH_WEBSITE_ICONS"]["config"]["default"])
 
     def test_import_keyword_triggers_import_script(self):
         plist = self.load_plist()

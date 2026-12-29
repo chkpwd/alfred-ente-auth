@@ -1,14 +1,15 @@
 import json
 import os
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlencode
 
-from src import ente_auth
+from src import ente_auth, models
 from src.ente_auth import EnteAuth
-from src.models import TotpAccount, TotpAccounts
+from src.models import AlfredOutputItemIcon, TotpAccount, TotpAccounts
 from src.store_keychain import ente_export_to_keychain
 from src.totp_accounts_manager import format_totp_result, parse_ente_export
 from src.utils import fuzzy_search_accounts
@@ -181,6 +182,21 @@ class ParseEnteExportTests(unittest.TestCase):
         self.assertTrue(accounts[0].pinned)
         self.assertEqual(accounts[0].tap_count, 3)
 
+    def test_parses_icon_src_and_icon_id_from_code_display(self):
+        query = urlencode(
+            {
+                "secret": SECRET,
+                "issuer": "Work Portal",
+                "codeDisplay": json.dumps(
+                    {"iconSrc": "customIcon", "iconID": "GitHub"}
+                ),
+            }
+        )
+        accounts = parse_ente_export(f"otpauth://totp/Work:user?{query}")
+        self.assertEqual(len(accounts), 1)
+        self.assertEqual(accounts[0].icon_src, "customIcon")
+        self.assertEqual(accounts[0].icon_id, "GitHub")
+
     def test_prefers_issuer_query_param_over_path_prefix(self):
         export_text = "\n".join(
             [
@@ -281,6 +297,101 @@ class FormatTotpResultTests(unittest.TestCase):
         self.assertFalse(items_by_title["BrokenService"].valid)
         self.assertIsNone(items_by_title["BrokenService"].arg)
         self.assertFalse(items_by_title["BrokenService"].to_dict()["valid"])
+
+
+class ModelIconAndLegacyJsonTests(unittest.TestCase):
+    def test_icon_from_account_prefers_icon_file_and_blocks_traversal(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            icons_dir = Path(tmpdir)
+            cached = icons_dir / "custom-microsoft.svg"
+            cached.write_text("<svg/>", encoding="utf-8")
+            legacy = icons_dir / "github.svg"
+            legacy.write_text("<svg/>", encoding="utf-8")
+
+            with patch.object(models, "ICONS_FOLDER", icons_dir):
+                acct = TotpAccount(
+                    service_name="Microsoft",
+                    username="u",
+                    secret=SECRET,
+                    icon_file="custom-microsoft.svg",
+                )
+                self.assertEqual(
+                    AlfredOutputItemIcon.from_account(acct).path, str(cached)
+                )
+
+                traversal = TotpAccount(
+                    service_name="GitHub",
+                    username="u",
+                    secret=SECRET,
+                    icon_file="../custom-microsoft.svg",
+                )
+                self.assertEqual(
+                    AlfredOutputItemIcon.from_account(
+                        traversal, fallback_service_name="github"
+                    ).path,
+                    str(legacy),
+                )
+
+                missing = TotpAccount(
+                    service_name="Unknown", username="u", secret=SECRET
+                )
+                self.assertEqual(
+                    AlfredOutputItemIcon.from_account(missing).path, "icon.png"
+                )
+
+    def test_format_totp_result_uses_resolved_account_icon(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            icons_dir = Path(tmpdir)
+            icon_path = icons_dir / "web-1234.png"
+            icon_path.write_bytes(b"png")
+            accounts = TotpAccounts(
+                [
+                    TotpAccount(
+                        service_name="dnssimple.com",
+                        username="u",
+                        secret=SECRET,
+                        icon_file="web-1234.png",
+                    )
+                ]
+            )
+            with patch.object(models, "ICONS_FOLDER", icons_dir):
+                output = format_totp_result(accounts, uid_seed="seed")
+            self.assertEqual(output.items[0].icon.path, str(icon_path))  # type: ignore[union-attr]
+
+    def test_from_json_supports_legacy_keychain_formats_and_unknown_keys(self):
+        # v2.0.0 - v2.2.2 dict format
+        v2_json = json.dumps(
+            {"GitHub": {"username": "octocat", "secret": SECRET, "period": 30}}
+        )
+        v2_accounts = TotpAccounts.from_json(v2_json)
+        self.assertEqual(len(v2_accounts), 1)
+        self.assertEqual(v2_accounts[0].service_name, "GitHub")
+        self.assertEqual(v2_accounts[0].username, "octocat")
+
+        # Pre-v2.0.0 list-of-pairs dict format
+        v1_json = json.dumps({"GitHub": [["octocat", SECRET]]})
+        v1_accounts = TotpAccounts.from_json(v1_json)
+        self.assertEqual(len(v1_accounts), 1)
+        self.assertEqual(v1_accounts[0].secret, SECRET)
+
+        # Forward compatibility: ignores unknown fields
+        extra_json = json.dumps(
+            [
+                {
+                    "service_name": "GitHub",
+                    "username": "octocat",
+                    "secret": SECRET,
+                    "future_field": True,
+                }
+            ]
+        )
+        extra_accounts = TotpAccounts.from_json(extra_json)
+        self.assertEqual(extra_accounts[0].service_name, "GitHub")
+
+        # Corrupt / unrecognized format raises helpful ValueError
+        with self.assertRaises(ValueError) as ctx:
+            TotpAccounts.from_json('"not-an-account-list"')
+        self.assertIn("ente import", str(ctx.exception))
 
 
 class StoreKeychainTests(unittest.TestCase):

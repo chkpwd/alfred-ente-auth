@@ -66,11 +66,13 @@ if __name__ == "__main__":
 
     elif sys.argv[1] == "import":
         from src.ente_auth import EnteAuth
-        from src.icon_downloader import download_icon
-        from src.store_keychain import ente_export_to_keychain
-        from src.utils import sanitize_service_name
+        from src.icon_downloader import IconSyncResult, download_icons_for_accounts
+        from src.store_keychain import save_totp_accounts
+        from src.totp_accounts_manager import parse_ente_export
+        from src.utils import str_to_bool
 
         ente_account = (os.getenv("ENTE_ACCOUNT") or "").strip() or None
+        fetch_website_icons = str_to_bool(os.getenv("FETCH_WEBSITE_ICONS", "True"))
 
         try:
             ente_auth = EnteAuth()
@@ -93,17 +95,34 @@ if __name__ == "__main__":
             except Exception as e:
                 logger.warning(f"Failed to clear local workflow usage database: {e}")
 
-            result = ente_export_to_keychain(export_text)
+            accounts = parse_ente_export(export_text)
 
-            for k in result.accounts:
-                try:
-                    download_icon(sanitize_service_name(k.service_name), ICONS_FOLDER)
-                except Exception as e:
-                    logger.warning(f"Failed to download icon: {e}")
+            try:
+                icon_result = download_icons_for_accounts(
+                    accounts,
+                    ICONS_FOLDER,
+                    fetch_website_icons=fetch_website_icons,
+                )
+            except Exception as e:
+                logger.warning("Failed to download icons: %s", e)
+                icon_result = IconSyncResult(
+                    ready_count=0,
+                    total_count=len(accounts),
+                    errors=["Unexpected error while downloading icons."],
+                )
+
+            result = save_totp_accounts(accounts)
+
+            subtitle = (
+                f"Imported {result.count} TOTP accounts "
+                f"({icon_result.ready_count}/{result.count} icons ready)."
+            )
+            if icon_result.errors:
+                subtitle += " " + " ".join(icon_result.errors)
 
             output_alfred_message(
                 "Imported TOTP data",
-                f"Successfully imported {result.count} TOTP accounts and downloaded icons.",
+                subtitle,
                 variables={CACHE_ENV_VAR: result.accounts.to_json()},
             )
         except Exception as e:

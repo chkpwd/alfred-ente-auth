@@ -33,26 +33,28 @@ def get_totp_accounts() -> TotpAccounts:
     return accounts
 
 
+def save_totp_accounts(accounts: TotpAccounts) -> ImportResult:
+    """Persist parsed TOTP accounts in the macOS Keychain."""
+    accounts_json = accounts.to_json()
+
+    import keyring
+
+    keyring.set_password(
+        service_name=KEYCHAIN_SERVICE,
+        username=KEYCHAIN_ACCOUNT,
+        password=accounts_json,
+    )
+
+    secrets_imported_count = len(accounts)
+    logger.info(f"Keychain database created with {secrets_imported_count} entries.")
+    return ImportResult(secrets_imported_count, accounts)
+
+
 def ente_export_to_keychain(export_text: str) -> ImportResult:
     """Import TOTP accounts from plaintext Ente export output and store them in the keychain."""
     try:
         accounts = parse_ente_export(export_text)
-        accounts_json = accounts.to_json()
-
-        import keyring
-
-        keyring.set_password(
-            service_name=KEYCHAIN_SERVICE,
-            username=KEYCHAIN_ACCOUNT,
-            password=accounts_json,
-        )
-
-        secrets_imported_count = len(accounts)
-
-        logger.info(f"Keychain database created with {secrets_imported_count} entries.")
-
-        return ImportResult(secrets_imported_count, accounts)
-
+        return save_totp_accounts(accounts)
     except Exception as e:
         output_alfred_message(
             "Import Failed", f"An error occurred during Ente export: {str(e)}"

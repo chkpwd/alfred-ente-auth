@@ -64,6 +64,7 @@ Optional workflow configuration in Alfred:
 
 - **Ente CLI Binary Path** (`ENTE_AUTH_BINARY_PATH`): Leave blank to auto-detect `ente` from `PATH`, `/opt/homebrew/bin/ente`, `/usr/local/bin/ente`, or `~/.local/opt/ente-cli/bin/ente`.
 - **Ente Account Name** (`ENTE_ACCOUNT`): Leave blank to use the selected account from `ente account list`, or set a local account `NAME` if you have multiple Ente accounts configured.
+- **Fetch website icons for domain issuers** (`FETCH_WEBSITE_ICONS`): Enabled by default; downloads favicon icons via Ente's icon service (`icons.ente.com`) for public domain issuers that do not match Ente's bundled custom or Simple Icons catalogs (local/internal domains, IP addresses, and email addresses are never queried).
 
 ```bash
 # Example output from `ente account list`

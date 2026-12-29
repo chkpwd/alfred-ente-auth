@@ -746,6 +746,25 @@ ente --version
 			<key>variable</key>
 			<string>USERNAME_IN_SUBTITLE</string>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<true/>
+				<key>required</key>
+				<false/>
+				<key>text</key>
+				<string></string>
+			</dict>
+			<key>description</key>
+			<string>Fetch favicon icons via Ente's icon service (icons.ente.com) for public domain issuers without a bundled icon. Internal/local domains, IP addresses, and emails are never sent.</string>
+			<key>label</key>
+			<string>Fetch website icons for domain issuers</string>
+			<key>type</key>
+			<string>checkbox</string>
+			<key>variable</key>
+			<string>FETCH_WEBSITE_ICONS</string>
+		</dict>
 	</array>
 	<key>version</key>
 	<string>2.3.0</string>
