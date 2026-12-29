@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-from src.models import AlfredOutput, AlfredOutputItem, TotpAccounts
+from src.models import AlfredOutput, AlfredOutputItem, TotpAccount, TotpAccounts
 
 
 def sanitize_service_name(service_name: str) -> str:
